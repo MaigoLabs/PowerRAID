@@ -1,8 +1,13 @@
 #include "power_policy.h"
 #include <Preferences.h>
+#include <esp_system.h>
 #include <math.h>
 #include <string.h>
+#include "ota_power_handoff.h"
 #include "util.h"
+
+static constexpr const char *kOtaPowerHandoffNamespace = "pramon_ota";
+static constexpr const char *kOtaPowerHandoffKey = "pwr_handoff";
 
 extern bool otaUploadRunning;
 extern bool otaRestartPending;
@@ -10,6 +15,9 @@ extern bool otaRestartPending;
 static Preferences powerPrefs;
 PowerPolicyState powerPolicy;
 const EfficiencyProfile *efficiencyProfile = &kEfficiencyProfiles[kDefaultEfficiencyProfileIndex];
+static bool otaHandoffAccepted = false;
+static bool otaHandoffPolicyAutomatic = true;
+static uint8_t otaHandoffRestoredMask = 0;
 
 static void persistPowerPolicyPsonMask() {
   powerPrefs.putUInt("pson", currentPsonMask());
@@ -43,7 +51,11 @@ bool setEfficiencyProfile(const char *id, bool persist) {
 
 void loadPowerPolicyPreferences() {
   powerPrefs.begin("pramon_power", false);
-  powerPolicy.automatic = powerPrefs.getBool("auto", true);
+  const bool storedAutomatic = powerPrefs.getBool("auto", true);
+  powerPolicy.automatic = otaHandoffAccepted ? otaHandoffPolicyAutomatic : storedAutomatic;
+  if (otaHandoffAccepted && storedAutomatic != otaHandoffPolicyAutomatic) {
+    powerPrefs.putBool("auto", otaHandoffPolicyAutomatic);
+  }
   powerPolicy.nRedundancy = clampNRedundancy(powerPrefs.getUInt("nred", kDefaultNRedundancy));
   String storedProfile = powerPrefs.getString("effprof", kDefaultEfficiencyProfileId);
   const bool migratedToMeasuredVoltageProfile = powerPrefs.getBool("effp083", false);
@@ -58,12 +70,81 @@ void loadPowerPolicyPreferences() {
     setEfficiencyProfile(kDefaultEfficiencyProfileId, false);
   }
   if (!powerPolicy.automatic) {
-    applyPowerPolicyPsonMask(static_cast<uint8_t>(powerPrefs.getUInt("pson", 0)));
+    const uint8_t storedPsonMask = static_cast<uint8_t>(powerPrefs.getUInt("pson", 0));
+    if (otaHandoffAccepted) {
+      if (storedPsonMask != otaHandoffRestoredMask) {
+        powerPrefs.putUInt("pson", otaHandoffRestoredMask);
+      }
+    } else {
+      applyPowerPolicyPsonMask(storedPsonMask);
+    }
   }
 }
 
 void configurePowerPolicy() {
   loadPowerPolicyPreferences();
+}
+
+// Persist the mask that is actually active right before a confirmed OTA
+// restart. The next boot consumes and clears it so it can never be reused
+// after an unrelated reset.
+void persistOtaPowerHandoffForRestart() {
+  Preferences handoffPrefs;
+  if (!handoffPrefs.begin(kOtaPowerHandoffNamespace, false)) {
+    return;
+  }
+  OtaPowerHandoffRecord record;
+  record.psonMask = currentPsonMask();
+  record.policyAutomatic = powerPolicy.automatic;
+  record.atxTrackAutomatic = atx.trackAutomatic;
+  record.atxRequestAsserted = atx.requestAsserted;
+  const uint32_t raw = encodeOtaPowerHandoff(record);
+  if (handoffPrefs.putUInt(kOtaPowerHandoffKey, raw) != sizeof(raw)) {
+    // Fail closed: do not leave an older record usable if this write failed.
+    if (!handoffPrefs.remove(kOtaPowerHandoffKey)) {
+      handoffPrefs.putUInt(kOtaPowerHandoffKey, 0);
+    }
+  }
+  handoffPrefs.end();
+}
+
+OtaPowerHandoffDecision consumeOtaPowerHandoffAtBoot() {
+  otaHandoffAccepted = false;
+  otaHandoffPolicyAutomatic = true;
+  otaHandoffRestoredMask = 0;
+
+  OtaPowerHandoffDecision rejected;
+  Preferences handoffPrefs;
+  if (!handoffPrefs.begin(kOtaPowerHandoffNamespace, false)) {
+    return rejected;
+  }
+  if (!handoffPrefs.isKey(kOtaPowerHandoffKey)) {
+    handoffPrefs.end();
+    return rejected;
+  }
+  const uint32_t raw = handoffPrefs.getUInt(kOtaPowerHandoffKey, 0xFFFFFFFFUL);
+  // Consume before applying. If removal fails, fail closed and try to
+  // overwrite with an invalid value so the stale record cannot be reused.
+  if (!handoffPrefs.remove(kOtaPowerHandoffKey)) {
+    handoffPrefs.putUInt(kOtaPowerHandoffKey, 0);
+    handoffPrefs.end();
+    return rejected;
+  }
+  handoffPrefs.end();
+
+  OtaPowerHandoffRecord record;
+  const bool valid = decodeOtaPowerHandoff(raw, record) &&
+      (record.psonMask & ~kAllPsuPsonMask) == 0;
+  const bool softwareReset = esp_reset_reason() == ESP_RST_SW;
+  const bool rawAtxRequested = digitalRead(PIN_ATX_PS_ON_N) == LOW;
+  const OtaPowerHandoffDecision decision =
+      decideOtaPowerHandoff(valid, softwareReset, record, rawAtxRequested);
+  if (decision.accepted) {
+    otaHandoffAccepted = true;
+    otaHandoffPolicyAutomatic = record.policyAutomatic;
+    otaHandoffRestoredMask = decision.psonMask;
+  }
+  return decision;
 }
 
 void setPowerPolicyAutomatic(bool automatic, bool persist) {
@@ -292,6 +373,13 @@ static void updatePowerPolicyMeasurements(uint32_t now) {
       powerPolicy.candidateCount < static_cast<uint8_t>(neededForLoad + powerPolicy.nRedundancy);
 }
 
+static void releasePowerOutputsForAtxOff(uint32_t now) {
+  setAllPsuPsonAsserted(false);
+  applyAtxMainRails(false);
+  powerPolicy.activeCount = 0;
+  powerPolicy.lastDecisionMs = now;
+}
+
 static void applyPowerPolicyDecision(uint32_t now) {
   if (!powerPolicy.automatic) {
     return;
@@ -301,10 +389,7 @@ static void applyPowerPolicyDecision(uint32_t now) {
   // every PSU PSON# is released and the ATX main-rail converters are disabled;
   // the +12VSB standby rail stays up so the MCU and the LiteOn buses survive.
   if (!atx.requestAsserted) {
-    setAllPsuPsonAsserted(false);
-    applyAtxMainRails(false);
-    powerPolicy.activeCount = 0;
-    powerPolicy.lastDecisionMs = now;
+    releasePowerOutputsForAtxOff(now);
     return;
   }
 
@@ -342,9 +427,23 @@ void servicePowerPolicyLeds() {
   digitalWrite(kPowerFaultLedPin, overLimit ? kLedOn : kLedOff);
 }
 
+void serviceOtaPowerPolicyHold() {
+  if (!powerPolicy.automatic) {
+    return;
+  }
+  const uint32_t now = millis();
+  serviceAtxPsOnRequest(now);
+  if (!atx.requestAsserted) {
+    releasePowerOutputsForAtxOff(now);
+  }
+}
+
 void servicePowerPolicy(bool force) {
   if (otaUploadRunning || otaRestartPending) {
+    // Freeze the active mask during the upload and restart delay, but still
+    // honor a motherboard power-down so OTA never holds a released PS_ON# on.
     servicePowerPolicyLeds();
+    serviceOtaPowerPolicyHold();
     return;
   }
 

@@ -2364,7 +2364,7 @@
       </button>
     </section>
 
-    <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-[340px_340px_1fr]">
+    <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       <ConnectionCard
         bind:webApiBaseUrl
         bind:autoRefreshEnabled
@@ -2414,7 +2414,7 @@
         {passwordError}
       />
 
-      <div class="grid gap-4 md:col-span-2 xl:col-span-1">
+      <div class="grid min-w-0 gap-4">
         <BridgeCard
           {busy}
           {connected}

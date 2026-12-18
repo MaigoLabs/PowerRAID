@@ -76,7 +76,7 @@ static constexpr float kImonV1CurrentOffsetA = -0.19f;
 static constexpr uint32_t kAtxDebounceMs = 50;
 
 #ifndef PRAMON_FW_VERSION
-#define PRAMON_FW_VERSION "0.8.3"
+#define PRAMON_FW_VERSION "0.8.4"
 #endif
 
 #ifndef PRAMON_PROTOCOL_VERSION

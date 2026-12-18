@@ -61,11 +61,13 @@
   icon={TableIcon}
 >
     <div class="grid gap-3 lg:grid-cols-[1fr_auto] lg:items-start">
-      <div class="grid overflow-hidden rounded-[8px] border text-sm sm:grid-cols-4">
-        <CompactStack label="Last register" value={readResult?.register ?? '-'} tone={readResult ? 'default' : 'muted'} />
-        <CompactStack label="Value" value={readResult?.value ?? '-'} tone={readResult ? 'default' : 'muted'} />
-        <CompactStack label="Selected address" value={selectedAddress} tone={selectedAddress !== '-' ? 'default' : 'muted'} />
-        <CompactStack label="Listening" value={`${listenedRegisterCount}`} tone={listenedRegisterCount > 0 ? 'good' : 'warn'} />
+      <div class="min-w-0 overflow-hidden rounded-[8px] border bg-card text-sm">
+        <div class="grid -mb-px -mr-px sm:grid-cols-4">
+          <CompactStack label="Last register" value={readResult?.register ?? '-'} tone={readResult ? 'default' : 'muted'} />
+          <CompactStack label="Value" value={readResult?.value ?? '-'} tone={readResult ? 'default' : 'muted'} />
+          <CompactStack label="Selected address" value={selectedAddress} tone={selectedAddress !== '-' ? 'default' : 'muted'} />
+          <CompactStack label="Listening" value={`${listenedRegisterCount}`} tone={listenedRegisterCount > 0 ? 'good' : 'warn'} />
+        </div>
       </div>
     </div>
 

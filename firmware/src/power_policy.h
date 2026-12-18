@@ -7,6 +7,7 @@
 #include "types.h"
 #include "efficiency_profiles.h"
 #include "psu_manager.h"
+#include "ota_power_handoff.h"
 
 extern PowerPolicyState powerPolicy;
 extern const EfficiencyProfile *efficiencyProfile;
@@ -16,6 +17,9 @@ void configurePowerPolicy();
 void loadPowerPolicyPreferences();
 void servicePowerPolicy(bool force = false);
 void servicePowerPolicyLeds();
+void persistOtaPowerHandoffForRestart();
+OtaPowerHandoffDecision consumeOtaPowerHandoffAtBoot();
+void serviceOtaPowerPolicyHold();
 
 // Policy Mode & Parameters
 bool setEfficiencyProfile(const char *id, bool persist = true);

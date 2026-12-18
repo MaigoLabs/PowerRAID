@@ -29,7 +29,7 @@ bool psStatusInputOk(uint16_t psStatus);
 bool psStatusPsonAsserted(uint16_t psStatus);
 
 // Hardware Initialization & GPIO Controls
-void configurePsuGpios();
+bool configurePsuGpios();
 void playBootLedAnimation();
 void setI2cEnable(bool enabled);
 bool i2cEnableIsHigh();

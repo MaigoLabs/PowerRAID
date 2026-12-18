@@ -25,13 +25,15 @@
   } = $props()
 </script>
 
-<DashboardCard title="Bridge" description={busy || 'Transport and firmware'} icon={RouterIcon}>
-  <div class="grid overflow-hidden rounded-[8px] border text-sm sm:grid-cols-2" aria-live="polite">
-    <CompactStack label="Bridge" value={bridgeFirmwareLabel} tone={firmwareInfo ? 'default' : 'muted'} />
-    <CompactStack label="Monitor" value={monitor?.active ? `${monitor.intervalMs} ms` : 'Stopped'} tone={monitor?.active ? 'good' : 'muted'} />
-    <CompactStack label="Transport" value={transportLabel} tone={connected ? 'good' : 'muted'} />
-    <CompactStack label={transportDetailLabel} value={transportDetail} tone={transportDetail === '-' ? 'muted' : 'default'} />
-    <CompactStack label="Connected FW" value={firmwareInfo?.firmware ?? '-'} tone={firmwareInfo ? 'default' : 'muted'} />
-    <CompactStack label="Build" value={firmwareInfo?.build ?? '-'} tone={firmwareInfo ? 'default' : 'muted'} />
+<DashboardCard title="Bridge" description={busy || 'Transport and firmware'} icon={RouterIcon} descriptionClass="break-words">
+  <div class="min-w-0 overflow-hidden rounded-[8px] border bg-card text-sm" aria-live="polite">
+    <div class="grid -mb-px -mr-px sm:grid-cols-2">
+      <CompactStack label="Bridge" value={bridgeFirmwareLabel} tone={firmwareInfo ? 'default' : 'muted'} />
+      <CompactStack label="Monitor" value={monitor?.active ? `${monitor.intervalMs} ms` : 'Stopped'} tone={monitor?.active ? 'good' : 'muted'} />
+      <CompactStack label="Transport" value={transportLabel} tone={connected ? 'good' : 'muted'} />
+      <CompactStack label={transportDetailLabel} value={transportDetail} tone={transportDetail === '-' ? 'muted' : 'default'} />
+      <CompactStack label="Connected FW" value={firmwareInfo?.firmware ?? '-'} tone={firmwareInfo ? 'default' : 'muted'} />
+      <CompactStack label="Build" value={firmwareInfo?.build ?? '-'} tone={firmwareInfo ? 'default' : 'muted'} />
+    </div>
   </div>
 </DashboardCard>

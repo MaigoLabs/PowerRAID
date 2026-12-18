@@ -55,14 +55,16 @@
 </script>
 
 <DashboardCard title="Power Policy" description={description} icon={ShieldCheckIcon}>
-  <div class="grid overflow-hidden rounded-[8px] border text-sm sm:grid-cols-2">
-    <CompactStack label="Mode" value={modeLabel} tone={modeTone} />
-    <CompactStack label="n_redundancy" value={String(nRedundancy)} tone={powerPolicy ? 'default' : 'muted'} />
-    <CompactStack label="Load" value={powerPolicy ? formatPowerWatts(powerPolicy.totalOutputW) : 'n/a'} tone={limitTone} />
-    <CompactStack label="Max" value={powerPolicy ? formatPowerWatts(powerPolicy.maxOutputW) : 'n/a'} tone={limitTone} />
-    <CompactStack label="Active" value={powerPolicy ? `${powerPolicy.activeCount}/${powerPolicy.presentCount}` : 'n/a'} tone={powerPolicy ? 'default' : 'muted'} />
-    <CompactStack label="Target" value={powerPolicy ? String(powerPolicy.targetActiveCount) : 'n/a'} tone={powerPolicy ? 'default' : 'muted'} />
-    <CompactStack label="Profile" value={powerPolicy?.efficiencyProfileLabel ?? 'n/a'} tone={powerPolicy ? 'default' : 'muted'} />
+  <div class="min-w-0 overflow-hidden rounded-[8px] border bg-card text-sm">
+    <div class="grid -mb-px -mr-px sm:grid-cols-2">
+      <CompactStack label="Mode" value={modeLabel} tone={modeTone} />
+      <CompactStack label="n_redundancy" value={String(nRedundancy)} tone={powerPolicy ? 'default' : 'muted'} />
+      <CompactStack label="Load" value={powerPolicy ? formatPowerWatts(powerPolicy.totalOutputW) : 'n/a'} tone={limitTone} />
+      <CompactStack label="Max" value={powerPolicy ? formatPowerWatts(powerPolicy.maxOutputW) : 'n/a'} tone={limitTone} />
+      <CompactStack label="Active" value={powerPolicy ? `${powerPolicy.activeCount}/${powerPolicy.presentCount}` : 'n/a'} tone={powerPolicy ? 'default' : 'muted'} />
+      <CompactStack label="Target" value={powerPolicy ? String(powerPolicy.targetActiveCount) : 'n/a'} tone={powerPolicy ? 'default' : 'muted'} />
+      <CompactStack label="Profile" value={powerPolicy?.efficiencyProfileLabel ?? 'n/a'} tone={powerPolicy ? 'default' : 'muted'} />
+    </div>
   </div>
 
   <div class="grid gap-2">

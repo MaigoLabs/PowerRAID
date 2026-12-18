@@ -1,4 +1,5 @@
 #include "psu_manager.h"
+#include "power_policy.h"
 #include "util.h"
 
 extern MonitorState monitor;
@@ -186,7 +187,13 @@ void setI2cEnable(bool enabled) {
   }
 }
 
-void configurePsuGpios() {
+bool configurePsuGpios() {
+  // Read PS_ON# and the one-shot OTA handoff before touching PSON# or the
+  // converter enables so a retained active state is never released here.
+  pinMode(PIN_ATX_PS_ON_N, INPUT);              // R612 pulls up to +3.3VS
+  const OtaPowerHandoffDecision handoff = consumeOtaPowerHandoffAtBoot();
+  const uint8_t restoreMask = handoff.psonMask;
+
   pinMode(PIN_RUN_LED, OUTPUT);
   digitalWrite(PIN_RUN_LED, kLedOff);
   pinMode(PIN_WIFI_STATUS_LED, OUTPUT);
@@ -201,9 +208,13 @@ void configurePsuGpios() {
 
   for (uint8_t index = 0; index < kPsuSlotCount; ++index) {
     PsuSlot &slot = psuSlots[index];
+    const bool asserted = (restoreMask & (1U << index)) != 0;
+    // Set the latch before enabling output so an asserted PSON# never glitches
+    // high during restore, and a released pin never briefly asserts low on cold boot.
+    digitalWrite(slot.psonPin, asserted ? LOW : HIGH);
     pinMode(slot.psonPin, OUTPUT_OPEN_DRAIN);
-    slot.psonAsserted = false;
-    digitalWrite(slot.psonPin, HIGH);
+    slot.psonAsserted = asserted;
+    slot.psonChangedMs = asserted ? millis() : 0;
 
     pinMode(slot.psokPin, INPUT);
     pinMode(slot.presentPin, INPUT_PULLUP);
@@ -212,16 +223,23 @@ void configurePsuGpios() {
 
   // ATX interface. PS_ON# and the converter enables are open-drain so the
   // motherboard, the module pull-ups and the MCU share the node without contention.
-  pinMode(PIN_ATX_PS_ON_N, INPUT);              // R612 pulls up to +3.3VS
+  const bool mainRailsEnabled = restoreMask != 0;
+  digitalWrite(PIN_ATX_5V_EN_N, mainRailsEnabled ? HIGH : LOW);
+  digitalWrite(PIN_ATX_3V3_EN_N, mainRailsEnabled ? HIGH : LOW);
   pinMode(PIN_ATX_5V_EN_N, OUTPUT_OPEN_DRAIN);
   pinMode(PIN_ATX_3V3_EN_N, OUTPUT_OPEN_DRAIN);
   pinMode(PIN_ATX_5V_PG, INPUT);
   pinMode(PIN_ATX_3V3_PG, INPUT);
-  digitalWrite(PIN_ATX_5V_EN_N, LOW);           // hold off until main rails are ready
-  digitalWrite(PIN_ATX_3V3_EN_N, LOW);
   atx.rawAsserted = digitalRead(PIN_ATX_PS_ON_N) == LOW;
-  atx.requestAsserted = atx.rawAsserted;
   atx.rawChangedMs = millis();
+  if (handoff.atxOverride) {
+    atx.trackAutomatic = false;
+    atx.requestAsserted = handoff.atxRequestAsserted;
+  } else {
+    atx.trackAutomatic = true;
+    atx.requestAsserted = atx.rawAsserted;
+  }
+  return restoreMask != 0;
 }
 
 void playBootLedAnimation() {

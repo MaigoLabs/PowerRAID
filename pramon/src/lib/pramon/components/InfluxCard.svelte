@@ -74,11 +74,13 @@
 </script>
 
 <DashboardCard title="InfluxDB" description={statusLabel} icon={DatabaseIcon}>
-  <div class="grid overflow-hidden rounded-[8px] border text-sm sm:grid-cols-2" aria-live="polite">
-    <CompactStack label="State" value={statusLabel} tone={statusTone} />
-    <CompactStack label="Token" value={tokenLabel} tone={tokenTone} />
-    <CompactStack label="Writes" value={writesLabel} tone={influx?.writeCount ? 'default' : 'muted'} />
-    <CompactStack label="HTTP" value={httpLabel} tone={influx?.lastHttpStatus && influx.lastHttpStatus >= 300 ? 'warn' : 'muted'} />
+  <div class="min-w-0 overflow-hidden rounded-[8px] border bg-card text-sm" aria-live="polite">
+    <div class="grid -mb-px -mr-px sm:grid-cols-2">
+      <CompactStack label="State" value={statusLabel} tone={statusTone} />
+      <CompactStack label="Token" value={tokenLabel} tone={tokenTone} />
+      <CompactStack label="Writes" value={writesLabel} tone={influx?.writeCount ? 'default' : 'muted'} />
+      <CompactStack label="HTTP" value={httpLabel} tone={influx?.lastHttpStatus && influx.lastHttpStatus >= 300 ? 'warn' : 'muted'} />
+    </div>
   </div>
 
   <form class="grid gap-3 border-t pt-4" onsubmit={saveInflux}>

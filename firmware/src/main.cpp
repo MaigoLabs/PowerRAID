@@ -26,8 +26,12 @@ void serviceHeartbeat() {
 }
 
 void setup() {
-  configurePsuGpios();
-  playBootLedAnimation();
+  // A valid live handoff skips the blocking animation so the first policy tick
+  // runs within the real startup grace window.
+  const bool activePowerRestored = configurePsuGpios();
+  if (!activePowerRestored) {
+    playBootLedAnimation();
+  }
 
   Wire.begin(PIN_PSU_SDA, PIN_PSU_SCL);
   Wire.setClock(kI2cClockHz);

@@ -33,13 +33,15 @@
 </script>
 
 <DashboardCard title="Selected PSU" description={selectedSlotLabel} icon={WrenchIcon}>
-    <div class="grid overflow-hidden rounded-[8px] border text-sm sm:grid-cols-3">
-      <CompactStack label="Slot" value={selectedSlotLabel} tone={connected ? 'default' : 'muted'} />
-      <CompactStack label="State" value={selectedSlotStatus} tone={connected ? 'default' : 'muted'} />
-      <CompactStack label="Address" value={selectedAddress} tone={selectedAddress !== '-' ? 'default' : 'muted'} />
+    <div class="min-w-0 overflow-hidden rounded-[8px] border bg-card text-sm">
+      <div class="grid -mb-px -mr-px @xs:grid-cols-3">
+        <CompactStack label="Slot" value={selectedSlotLabel} tone={connected ? 'default' : 'muted'} />
+        <CompactStack label="State" value={selectedSlotStatus} tone={connected ? 'default' : 'muted'} />
+        <CompactStack label="Address" value={selectedAddress} tone={selectedAddress !== '-' ? 'default' : 'muted'} />
+      </div>
     </div>
 
-    <div class="grid gap-2 sm:grid-cols-2">
+    <div class="grid min-w-0 gap-2 @sm:grid-cols-2">
       <Button
         variant="outline"
         onclick={togglePson}

@@ -52,13 +52,15 @@
 </script>
 
 <DashboardCard title="WiFi" description={wifiStatusLabel} icon={WifiIcon}>
-  <div class="grid overflow-hidden rounded-[8px] border text-sm sm:grid-cols-2" aria-live="polite">
-    <CompactStack label="State" value={wifiStatusLabel} tone={wifiStatusTone} />
-    <CompactStack label="SSID" value={wifi?.ssid ?? '-'} tone={wifi?.ssid ? 'default' : 'muted'} />
-    <CompactStack label="IP" value={wifi?.ip ?? '-'} tone={wifi?.ip ? 'default' : 'muted'} />
-    <CompactStack label="RSSI" value={rssiLabel} tone={wifi?.rssi == null ? 'muted' : 'default'} />
-    <CompactStack label="Hostname" value={wifi?.hostname ?? '-'} tone={wifi?.hostname ? 'default' : 'muted'} />
-    <CompactStack label="API" value={apiStatus} tone={wifi?.apiEnabled ? 'good' : 'muted'} />
+  <div class="min-w-0 overflow-hidden rounded-[8px] border bg-card text-sm" aria-live="polite">
+    <div class="grid -mb-px -mr-px sm:grid-cols-2">
+      <CompactStack label="State" value={wifiStatusLabel} tone={wifiStatusTone} />
+      <CompactStack label="SSID" value={wifi?.ssid ?? '-'} tone={wifi?.ssid ? 'default' : 'muted'} />
+      <CompactStack label="IP" value={wifi?.ip ?? '-'} tone={wifi?.ip ? 'default' : 'muted'} />
+      <CompactStack label="RSSI" value={rssiLabel} tone={wifi?.rssi == null ? 'muted' : 'default'} />
+      <CompactStack label="Hostname" value={wifi?.hostname ?? '-'} tone={wifi?.hostname ? 'default' : 'muted'} />
+      <CompactStack label="API" value={apiStatus} tone={wifi?.apiEnabled ? 'good' : 'muted'} />
+    </div>
   </div>
 
   <form class="grid gap-3 border-t pt-4" onsubmit={connectWifi}>

@@ -85,7 +85,8 @@ static uint32_t otaMaxSketchSpace() {
 static void prepareForOtaUpdate() {
   monitor.active = false;
   monitor.cycleRunning = false;
-  setAllPsuPsonAsserted(false);
+  // Keep the current PSON active mask; power policy is frozen during OTA and
+  // the handoff record restores it after the restart.
 }
 
 static void failOtaUpload(const char *result, const String &message) {
@@ -113,6 +114,7 @@ static void serviceOtaRestart() {
     return;
   }
 
+  persistOtaPowerHandoffForRestart();
   ESP.restart();
 }
 
@@ -982,6 +984,9 @@ static void handleApiOtaComplete() {
 
 static void handleApiOtaUpload() {
   HTTPUpload &upload = apiServer.upload();
+  // Upload chunks run inside this handler; keep the lightweight ATX-release
+  // check serviced without rebalancing the active mask.
+  serviceOtaPowerPolicyHold();
 
   if (upload.status == UPLOAD_FILE_START) {
     otaUploadRunning = false;

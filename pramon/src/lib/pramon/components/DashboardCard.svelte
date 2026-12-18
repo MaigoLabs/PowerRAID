@@ -27,7 +27,7 @@
   } = $props()
 </script>
 
-<Card.Root class="rounded-[8px] gap-0 py-0" size="sm">
+<Card.Root class="@container min-w-0 rounded-[8px] gap-0 py-0" size="sm">
   <Card.Header class={headerClass}>
     <Card.Title class={titleClass}>{title}</Card.Title>
     <Card.Description class={descriptionClass}>{description}</Card.Description>
