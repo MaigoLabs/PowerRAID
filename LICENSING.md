@@ -6,15 +6,15 @@ texts are in [`LICENSES/`](LICENSES/).
 | Artefact class | Licence | Scope |
 | --- | --- | --- |
 | Hardware design files | **CERN-OHL-P-2.0** | KiCad project, fabrication outputs, STEP models, DXF and laser-cut files, enclosure CAD |
-| Firmware and software | **Apache-2.0** | `firmware/`, `analysis/`, `scripts/` |
-| Documentation, data, and figures | **CC-BY-4.0** | `Docs/`, `README.md`, measurement CSVs, generated figures, this file |
+| Firmware and web dashboard | **Apache-2.0** | `firmware/`, `pramon/` |
+| Documentation, data, figures, and analysis scripts | **CC-BY-4.0** | `README.md`, this file, and the datasets and scripts in `Analysis.zip` |
 
 SPDX-License-Identifier for each class:
 
 ```
 CERN-OHL-P-2.0    hardware
-Apache-2.0        software
-CC-BY-4.0         documentation, data, figures
+Apache-2.0        firmware and web dashboard
+CC-BY-4.0         documentation, data, figures, analysis scripts
 ```
 
 ## Rationale
@@ -32,12 +32,11 @@ would contradict.
 **Apache-2.0** rather than GPL for the firmware: it supplies the explicit
 patent grant MIT lacks, while avoiding the GPL-3 installation-information
 obligation on a device firmware image, and it combines without question with
-the LGPL-2.1 Arduino-ESP32 core that `firmware/esp32s3-pmbus-bridge/` links
-against.
+the LGPL-2.1 Arduino-ESP32 core that `firmware/` links against.
 
-**CC-BY-4.0** for prose, data, and figures: attribution is the only
-restriction that serves a purpose here, and it matches the licence the
-manuscript itself is published under.
+**CC-BY-4.0** for prose, data, figures, and the scripts in `Analysis.zip`:
+attribution is the only restriction that serves a purpose here, and it matches
+the licence the manuscript itself is published under.
 
 CC BY-NC-SA and other non-commercial or no-derivatives terms are deliberately
 absent: they would fail the Open Source Hardware Definition, which requires
@@ -45,16 +44,16 @@ that anyone may make and sell hardware based on the design.
 
 ## Third-party components embedded in the software
 
-`firmware/pramon/` bundles assets that keep their own licences:
+`pramon/` uses dependencies that keep their own licences:
 
 - `@fontsource-variable/inter` — SIL Open Font License 1.1
 - `svelte`, `vite`, `tailwindcss`, `bits-ui`, `shadcn-svelte`, `lucide` — MIT
 
-`firmware/esp32s3-pmbus-bridge/` links the Arduino-ESP32 core (LGPL-2.1) and
+`firmware/` links the Arduino-ESP32 core (LGPL-2.1) and
 ESP-IDF components (Apache-2.0, MIT, BSD-3-Clause). These are dependencies, not
 contributions to this project, and are not relicensed by this file.
 
-`firmware/pramon/node_modules/` and `firmware/pramon/dist/` are build artefacts
+`pramon/node_modules/` and `pramon/dist/` are build artefacts
 and are excluded from the deposit. Rebuild with `bun install && bun run build`.
 
 ## Platform terms
