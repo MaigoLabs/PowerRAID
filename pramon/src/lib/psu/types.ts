@@ -258,7 +258,6 @@ export interface PsuPowerPolicy {
   nRedundancy: number
   efficiencyProfile: string
   efficiencyProfileLabel: string
-  availableEfficiencyProfiles: PsuEfficiencyProfileOption[]
   psuWatts: number
   presentCount: number
   candidateCount: number
@@ -280,12 +279,6 @@ export interface PsuPowerPolicy {
 export interface PsuPowerPolicyUpdate {
   automatic?: boolean
   nRedundancy?: number
-  efficiencyProfile?: string
-}
-
-export interface PsuEfficiencyProfileOption {
-  id: string
-  label: string
 }
 
 export interface PsuBackend {

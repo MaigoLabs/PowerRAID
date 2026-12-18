@@ -1227,17 +1227,6 @@ static void handleApiPowerPolicy() {
     changed = true;
   }
 
-  if (apiServer.hasArg("efficiency_profile") || apiServer.hasArg("efficiencyProfile")) {
-    const String raw = apiServer.hasArg("efficiency_profile")
-        ? apiServer.arg("efficiency_profile")
-        : apiServer.arg("efficiencyProfile");
-    if (!setEfficiencyProfile(raw.c_str(), true)) {
-      sendApiError(400, "bad-request", "unknown efficiency_profile");
-      return;
-    }
-    changed = true;
-  }
-
   servicePowerPolicy(true);
   String body = "{\"ok\":true,\"changed\":";
   body += jsonBool(changed);

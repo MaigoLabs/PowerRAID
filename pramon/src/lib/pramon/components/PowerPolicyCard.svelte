@@ -18,7 +18,6 @@
     setPowerPolicyOff,
     setPowerPolicyAutomatic,
     setPowerPolicyRedundancy,
-    setPowerPolicyEfficiencyProfile,
     formatPowerWatts,
   }: {
     busy: string
@@ -29,7 +28,6 @@
     setPowerPolicyOff: () => void | Promise<void>
     setPowerPolicyAutomatic: (automatic: boolean) => void | Promise<void>
     setPowerPolicyRedundancy: (nRedundancy: number) => void | Promise<void>
-    setPowerPolicyEfficiencyProfile: (efficiencyProfile: string) => void | Promise<void>
     formatPowerWatts: (value: number) => string
   } = $props()
 
@@ -109,19 +107,5 @@
         </Button>
       {/each}
     </div>
-
-    {#if powerPolicy && powerPolicy.availableEfficiencyProfiles.length > 1}
-      <div class="grid gap-2 sm:grid-cols-2">
-        {#each powerPolicy.availableEfficiencyProfiles as profile}
-          <Button
-            variant={powerPolicy.efficiencyProfile === profile.id ? 'default' : 'outline'}
-            onclick={() => setPowerPolicyEfficiencyProfile(profile.id)}
-            disabled={!canWrite || busy !== '' || powerPolicy.efficiencyProfile === profile.id}
-          >
-            {profile.label}
-          </Button>
-        {/each}
-      </div>
-    {/if}
   </div>
 </DashboardCard>

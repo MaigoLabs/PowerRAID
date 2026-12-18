@@ -2,7 +2,6 @@
 #include <Preferences.h>
 #include <esp_system.h>
 #include <math.h>
-#include <string.h>
 #include "ota_power_handoff.h"
 #include "util.h"
 
@@ -14,7 +13,6 @@ extern bool otaRestartPending;
 
 static Preferences powerPrefs;
 PowerPolicyState powerPolicy;
-const EfficiencyProfile *efficiencyProfile = &kEfficiencyProfiles[kDefaultEfficiencyProfileIndex];
 static bool otaHandoffAccepted = false;
 static bool otaHandoffPolicyAutomatic = true;
 static uint8_t otaHandoffRestoredMask = 0;
@@ -27,28 +25,6 @@ static uint8_t clampNRedundancy(uint32_t value) {
   return value > kMaxNRedundancy ? kMaxNRedundancy : static_cast<uint8_t>(value);
 }
 
-const EfficiencyProfile *findEfficiencyProfile(const char *id) {
-  for (uint8_t index = 0; index < kEfficiencyProfileCount; ++index) {
-    if (strcmp(id, kEfficiencyProfiles[index].id) == 0) {
-      return &kEfficiencyProfiles[index];
-    }
-  }
-  return nullptr;
-}
-
-bool setEfficiencyProfile(const char *id, bool persist) {
-  const EfficiencyProfile *selected = findEfficiencyProfile(id);
-  if (selected == nullptr) {
-    return false;
-  }
-  efficiencyProfile = selected;
-  if (persist) {
-    powerPrefs.putString("effprof", efficiencyProfile->id);
-  }
-  powerPolicy.lastServiceMs = 0;
-  return true;
-}
-
 void loadPowerPolicyPreferences() {
   powerPrefs.begin("pramon_power", false);
   const bool storedAutomatic = powerPrefs.getBool("auto", true);
@@ -57,18 +33,6 @@ void loadPowerPolicyPreferences() {
     powerPrefs.putBool("auto", otaHandoffPolicyAutomatic);
   }
   powerPolicy.nRedundancy = clampNRedundancy(powerPrefs.getUInt("nred", kDefaultNRedundancy));
-  String storedProfile = powerPrefs.getString("effprof", kDefaultEfficiencyProfileId);
-  const bool migratedToMeasuredVoltageProfile = powerPrefs.getBool("effp083", false);
-  if (!migratedToMeasuredVoltageProfile) {
-    if (storedProfile == kPreviousDefaultEfficiencyProfileId) {
-      storedProfile = kDefaultEfficiencyProfileId;
-      powerPrefs.putString("effprof", storedProfile);
-    }
-    powerPrefs.putBool("effp083", true);
-  }
-  if (!setEfficiencyProfile(storedProfile.c_str(), false)) {
-    setEfficiencyProfile(kDefaultEfficiencyProfileId, false);
-  }
   if (!powerPolicy.automatic) {
     const uint8_t storedPsonMask = static_cast<uint8_t>(powerPrefs.getUInt("pson", 0));
     if (otaHandoffAccepted) {
@@ -183,7 +147,7 @@ void setPowerPolicyNRedundancy(uint8_t nRedundancy, bool persist) {
 
 const EfficiencyCurve &efficiencyCurveForActiveCount(uint8_t activeCount) {
   const uint8_t index = activeCount == 0 ? 0 : activeCount > kPsuSlotCount ? kPsuSlotCount - 1 : activeCount - 1;
-  return efficiencyProfile->curves[index];
+  return kEfficiencyProfile.curves[index];
 }
 
 static float interpolatedEfficiencyPercent(float loadPercent, uint8_t activeCount) {
@@ -545,22 +509,6 @@ String efficiencyCurvesJson() {
   return body;
 }
 
-String availableEfficiencyProfilesJson() {
-  String body = "[";
-  for (uint8_t index = 0; index < kEfficiencyProfileCount; ++index) {
-    if (index > 0) {
-      body += ',';
-    }
-    body += "{\"id\":";
-    body += jsonString(kEfficiencyProfiles[index].id);
-    body += ",\"label\":";
-    body += jsonString(kEfficiencyProfiles[index].label);
-    body += "}";
-  }
-  body += "]";
-  return body;
-}
-
 String powerPolicyJson() {
   const uint32_t now = millis();
   const uint8_t curveActiveCount = powerPolicy.targetActiveCount == 0 ? 1 : powerPolicy.targetActiveCount;
@@ -596,13 +544,11 @@ String powerPolicyJson() {
   body += ",\"lastDecisionMs\":";
   body += String(powerPolicy.lastDecisionMs);
   body += ",\"efficiencyProfile\":";
-  body += jsonString(efficiencyProfile->id);
+  body += jsonString(kEfficiencyProfile.id);
   body += ",\"efficiencyProfileLabel\":";
-  body += jsonString(efficiencyProfile->label);
+  body += jsonString(kEfficiencyProfile.label);
   body += ",\"efficiencyProfileSource\":";
-  body += jsonString(efficiencyProfile->source);
-  body += ",\"availableEfficiencyProfiles\":";
-  body += availableEfficiencyProfilesJson();
+  body += jsonString(kEfficiencyProfile.source);
   body += ",\"efficiencyCurveActiveCount\":";
   body += String(curveActiveCount);
   body += ",\"efficiencyCurve\":";

@@ -496,13 +496,12 @@ export class WebApiPsuBackend implements PsuBackend {
   }
 
   async powerPolicy(update: PsuPowerPolicyUpdate = {}): Promise<PsuPowerPolicy> {
-    const hasUpdate = update.automatic != null || update.nRedundancy != null || update.efficiencyProfile != null
+    const hasUpdate = update.automatic != null || update.nRedundancy != null
     const response = await this.request<{ powerPolicy: Record<string, unknown> }>('power-policy', {
       method: hasUpdate ? 'POST' : 'GET',
       query: {
         automatic: update.automatic == null ? undefined : update.automatic ? 1 : 0,
         n_redundancy: update.nRedundancy,
-        efficiency_profile: update.efficiencyProfile,
       },
     })
     return powerPolicyFromApi(response.powerPolicy)
@@ -899,21 +898,13 @@ function powerPolicyFromApi(raw: Record<string, unknown>): PsuPowerPolicy {
   const slots = Array.isArray(raw.slots)
     ? raw.slots.map((slot) => powerPolicySlotFromApi(slot as ApiPowerPolicySlot))
     : []
-  const availableEfficiencyProfiles = Array.isArray(raw.availableEfficiencyProfiles)
-    ? raw.availableEfficiencyProfiles.map((profile) => {
-        const value = objectField(profile)
-        return {
-          id: stringField(value.id),
-          label: stringField(value.label),
-        }
-      })
-    : []
   return {
     automatic: boolField(raw.automatic),
     nRedundancy: numberField(raw.n_redundancy ?? raw.nRedundancy ?? 0),
-    efficiencyProfile: stringField(raw.efficiencyProfile ?? 'datasheet-115v'),
-    efficiencyProfileLabel: stringField(raw.efficiencyProfileLabel ?? raw.efficiencyProfile ?? 'Datasheet'),
-    availableEfficiencyProfiles,
+    efficiencyProfile: stringField(raw.efficiencyProfile ?? 'measured-voltage-120v-20260725'),
+    efficiencyProfileLabel: stringField(
+      raw.efficiencyProfileLabel ?? raw.efficiencyProfile ?? 'Measured load-terminal voltage at 120 V on 2026-07-25',
+    ),
     psuWatts: numberField(raw.psuWatts ?? 900),
     presentCount: numberField(raw.presentCount ?? 0),
     candidateCount: numberField(raw.candidateCount ?? 0),

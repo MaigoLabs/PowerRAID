@@ -8,6 +8,7 @@
   import EventsCard from '$lib/pramon/components/EventsCard.svelte'
   import FirstRunPasswordDialog from '$lib/pramon/components/FirstRunPasswordDialog.svelte'
   import InfluxCard from '$lib/pramon/components/InfluxCard.svelte'
+  import PasswordDialog from '$lib/pramon/components/PasswordDialog.svelte'
   import PowerPolicyCard from '$lib/pramon/components/PowerPolicyCard.svelte'
   import RegistersCard from '$lib/pramon/components/RegistersCard.svelte'
   import SecurityCard from '$lib/pramon/components/SecurityCard.svelte'
@@ -165,6 +166,7 @@
   let passwordField = ''
   let confirmField = ''
   let passwordError = ''
+  let showPasswordDialog = false
   let firstRunDismissed = false
   let showFirstRunPrompt = false
   let readResult: PsuRegisterRead | null = null
@@ -511,6 +513,7 @@
       passwordField = ''
       confirmField = ''
       passwordError = ''
+      showPasswordDialog = false
       resetInfluxForm()
     } catch (error) {
       handleError(error)
@@ -753,15 +756,6 @@
     }
   }
 
-  async function setPowerPolicyEfficiencyProfile(efficiencyProfile: string) {
-    const ok = await run('Efficiency profile', () => backend.powerPolicy({ efficiencyProfile }), (result) => {
-      powerPolicy = result
-    })
-    if (ok && connected) {
-      await refreshPowerPolicy(true)
-    }
-  }
-
   async function clearInterrupt() {
     const ok = await run(`Clear ${selectedSlotLabel} interrupt`, () => backend.clearInterrupt(selectedSlot))
     if (ok && connected) {
@@ -969,6 +963,22 @@
     return ''
   }
 
+  function openPasswordDialog() {
+    passwordError = ''
+    passwordField = ''
+    confirmField = ''
+    showPassword = false
+    showPasswordDialog = true
+  }
+
+  function closePasswordDialog() {
+    showPasswordDialog = false
+    passwordError = ''
+    passwordField = ''
+    confirmField = ''
+    showPassword = false
+  }
+
   async function submitPassword(event: SubmitEvent) {
     event.preventDefault()
     passwordError = ''
@@ -992,6 +1002,7 @@
     }
     passwordField = ''
     confirmField = ''
+    showPasswordDialog = false
     await afterLogin()
   }
 
@@ -2400,13 +2411,12 @@
       <SecurityCard
         bind:showPassword
         bind:passwordField
-        bind:confirmField
         {connected}
         {busy}
         {auth}
         {canWrite}
         {authenticated}
-        {submitPassword}
+        openPasswordDialog={openPasswordDialog}
         login={loginWithPassword}
         {logout}
         clearPassword={clearBridgePassword}
@@ -2450,7 +2460,6 @@
         {setPowerPolicyOff}
         {setPowerPolicyAutomatic}
         {setPowerPolicyRedundancy}
-        {setPowerPolicyEfficiencyProfile}
         {formatPowerWatts}
       />
 
@@ -2538,6 +2547,20 @@
     {passwordError}
     save={saveFirstRunPassword}
     dismiss={dismissFirstRunPrompt}
+  />
+{/if}
+
+{#if showPasswordDialog && auth != null}
+  <PasswordDialog
+    mode={auth.configured ? 'change' : 'set'}
+    minLength={auth.passwordMinLength ?? 8}
+    {busy}
+    bind:showPassword
+    bind:passwordField
+    bind:confirmField
+    {passwordError}
+    submit={submitPassword}
+    close={closePasswordDialog}
   />
 {/if}
 

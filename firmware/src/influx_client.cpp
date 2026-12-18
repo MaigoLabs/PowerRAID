@@ -372,7 +372,7 @@ static bool appendInfluxPsuLine(
   appendInfluxIntField(payload, "power_policy_target_active_count", powerPolicy.targetActiveCount, first);
   appendInfluxIntField(payload, "power_policy_non_redundant_count", powerPolicy.nonRedundantCount, first);
   appendInfluxIntField(payload, "power_policy_max_output_w", powerPolicy.maxOutputW, first);
-  appendInfluxStringField(payload, "power_policy_efficiency_profile", efficiencyProfile->id, first);
+  appendInfluxStringField(payload, "power_policy_efficiency_profile", kEfficiencyProfile.id, first);
   appendInfluxIntField(payload, "uc_info_raw", status.ucInfo, first);
   appendInfluxIntField(payload, "ps_status_raw", status.psStatus, first);
   appendInfluxIntField(payload, "shutdown_event_raw", status.shutdownEvent, first);
