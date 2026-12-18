@@ -58,17 +58,11 @@ and are excluded from the deposit. Rebuild with `bun install && bun run build`.
 
 ## Platform terms
 
-The enclosure was authored in Onshape. Onshape's Terms of Use grant, for any
-Public Document owned by a Free Plan user created on or after 2018-08-07, "a
-worldwide, royalty-free and non-exclusive license ... to use, copy, modify,
-merge, publish, distribute, sublicense, and/or sell" the contents. That grant
-is broader than CERN-OHL-P-2.0 in some respects and narrower in none that
-matter for a permissive licence, so the two are compatible. The archival record
-of the enclosure is the STEP and DXF set deposited under CERN-OHL-P-2.0; the
-Onshape document is a convenience copy, not the licenced artefact.
-
-Exports from Onshape do not carry feature history, which is why the STEP and
-DXF files, not the Onshape link, constitute the deposited source.
+The enclosure was authored in Onshape. The original parametric design and the
+archived STEP and DXF files are licensed under CERN-OHL-P-2.0. Access to the
+online Onshape document is also subject to Onshape's Terms of Use. Onshape
+exports do not carry feature history, so the STEP and DXF files are provided
+alongside the original parametric design.
 
 ## Contributing
 

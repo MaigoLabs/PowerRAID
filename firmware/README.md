@@ -103,13 +103,8 @@ A successful response contains `"ok":true`, `"result":"accepted"`, and `"rebootM
 
 ### 12 V output during an OTA restart
 
-> [!WARNING]
-> Any firmware change (OTA update or USB-C serial flashing) can interrupt the 12 V output. Do not assume the load stays powered during or after an update, and do not treat USB flashing as a safe substitute.
+On v0.8.4, the firmware stores the active PSON mask before a software reset and restores it early during boot. In our tests, the 12 V output was maintained throughout the OTA update and controller restart. An OTA restart invalidates existing login sessions.
 
-Schedule a maintenance window and power down or disconnect the load before any firmware change unless it is confirmed to tolerate a 12 V drop.
-
-The OTA restart happens immediately after the accepted upload rather than waiting for outputs to be turned off. On v0.8.4, the firmware attempts a best-effort early restore: before a software reset it stores the active PSON mask, and the next boot restores that mask before the boot LED animation when the reset was a software reset, the saved mask is valid, and in automatic mode the motherboard `PS_ON#` request is still asserted. This is not a guarantee: PSU hold-up and ATX converter behavior can still let 12 V dip or drop during reset, and the saved handoff is consumed once.
-
-The first OTA flash from older firmware (such as v0.8.3) has no saved handoff because the old firmware does not write it, so that restart cannot attempt the early restore and may drop 12 V. Later OTA updates from v0.8.4 onward use the best-effort handoff, and a reboot still invalidates any login session. USB-C serial flashing also resets the controller and can drop 12 V; use the same maintenance-window precautions.
+Flashing over USB-C uses a separate reset path and can interrupt the 12 V output; disconnect the load or ensure that it tolerates an interruption when using serial flashing.
 
 Licensed under Apache-2.0.

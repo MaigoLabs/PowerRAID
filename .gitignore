@@ -1,6 +1,3 @@
-# Pre-publication experimental data (held back until preprint release)
-Analysis.zip
-
 # Build outputs and dependencies
 firmware/.pio/
 firmware/.vscode/
